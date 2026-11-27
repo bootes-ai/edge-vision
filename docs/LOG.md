@@ -26,3 +26,8 @@
 ### Decisions
 - Per-frame detection with spatial coordinates, no persistent IDs.
 - Show distance only when confidence >= 0.6 and 0.4 m <= Z <= 3 m.
+
+### Dashboard (scripts/dashboard.py)
+- Live MJPEG view with boxes, labels, confidence and distance, built on vision/camera.py.
+- Green box = confidence >= 0.6 and 0.4 m <= Z <= 3 m; orange "depth?" otherwise.
+- Person count and fps overlaid. No ghost boxes: a box exists only while the detector sees the object.
