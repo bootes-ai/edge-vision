@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+*.png
+*.log
+track_log.txt
+.venv/
