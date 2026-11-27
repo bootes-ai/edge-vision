@@ -1,4 +1,5 @@
 import asyncio, sys, threading, time
+from pathlib import Path
 sys.path.insert(0, ".")
 import cv2
 from fastapi import FastAPI, WebSocket
@@ -83,7 +84,7 @@ ws.onclose = () => document.getElementById("s").textContent = "disconnected";
 
 @app.get("/")
 def index():
-    return HTMLResponse(PAGE)
+    return HTMLResponse((Path(__file__).parent / "static" / "index.html").read_text())
 
 
 async def mjpeg():

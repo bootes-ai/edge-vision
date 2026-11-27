@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>edge-vision</title>
+<style>
+  :root {
+    --bg: #0e1116; --card: #161b22; --border: #262d36;
+    --text: #e6edf3; --muted: #8b949e;
+    --good: #3fb950; --warn: #f0883e; --accent: #58a6ff; --bad: #f85149;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { display: flex; align-items: center; justify-content: space-between;
+           padding: 12px 20px; border-bottom: 1px solid var(--border); }
+  header h1 { font-size: 16px; margin: 0; font-weight: 600; }
+  header small { color: var(--muted); margin-left: 8px; font-weight: 400; }
+  .live { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--bad); }
+  .dot.on { background: var(--good); box-shadow: 0 0 8px var(--good); }
+  main { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+         gap: 16px; padding: 16px 20px; max-width: 1280px; margin: 0 auto; }
+  .card { background: var(--card); border: 1px solid var(--border);
+          border-radius: 10px; padding: 14px; }
+  .card h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em;
+             color: var(--muted); margin: 0 0 10px; font-weight: 600; }
+  .video img { width: 100%; display: block; border-radius: 6px; background: #000;
+               aspect-ratio: 4 / 3; object-fit: contain; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat { background: var(--bg); border: 1px solid var(--border);
+          border-radius: 8px; padding: 10px 12px; }
+  .stat .v { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .stat .l { color: var(--muted); font-size: 12px; }
+  canvas { width: 100%; height: 56px; display: block; margin-top: 10px; }
+  .side { display: flex; flex-direction: column; gap: 16px; }
+  .det { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px;
+         padding: 10px 0; border-top: 1px solid var(--border); }
+  .det:first-child { border-top: 0; padding-top: 0; }
+  .det .name { font-weight: 600; text-transform: capitalize; }
+  .det .z { font-size: 20px; font-weight: 600; text-align: right;
+            font-variant-numeric: tabular-nums; }
+  .det .z.bad { color: var(--muted); font-size: 14px; font-weight: 500; }
+  .bar { height: 5px; background: var(--border); border-radius: 3px; overflow: hidden;
+         margin-top: 4px; }
+  .bar > i { display: block; height: 100%; background: var(--accent); }
+  .det.untrusted .bar > i { background: var(--warn); }
+  .xy { color: var(--muted); font-size: 12px; text-align: right;
+        font-variant-numeric: tabular-nums; }
+  .empty { color: var(--muted); padding: 8px 0; }
+  .legend { color: var(--muted); font-size: 12px; margin-top: 10px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>edge-vision<small>Raspberry Pi 4 + OAK-D Lite</small></h1>
+  <div class="live"><span class="dot" id="dot"></span><span id="conn">connecting</span></div>
+</header>
+<main>
+  <section class="card video">
+    <h2>Live view</h2>
+    <img src="/video" alt="live camera stream">
+    <div class="legend">Green box: distance trusted (confidence 0.6+, 0.4 to 3 m).
+      Orange box: object seen, distance unreliable.</div>
+  </section>
+  <div class="side">
+    <section class="card">
+      <h2>System</h2>
+      <div class="stats">
+        <div class="stat"><div class="v" id="fps">-</div><div class="l">frames / s</div></div>
+        <div class="stat"><div class="v" id="persons">-</div><div class="l">persons</div></div>
+        <div class="stat"><div class="v" id="objs">-</div><div class="l">objects in view</div></div>
+        <div class="stat"><div class="v" id="usb" style="font-size:18px">-</div><div class="l">USB link</div></div>
+      </div>
+      <canvas id="spark" width="400" height="56"></canvas>
+    </section>
+    <section class="card">
+      <h2>Detections</h2>
+      <div id="dets"><div class="empty">nothing in view</div></div>
+    </section>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const hist = [];
+function spark() {
+  const c = $("spark"), g = c.getContext("2d");
+  g.clearRect(0, 0, c.width, c.height);
+  if (hist.length < 2) return;
+  const max = Math.max(25, ...hist);
+  g.strokeStyle = "#58a6ff"; g.lineWidth = 2; g.beginPath();
+  hist.forEach((v, i) => {
+    const x = i / (60 - 1) * c.width, y = c.height - (v / max) * (c.height - 4) - 2;
+    i ? g.lineTo(x, y) : g.moveTo(x, y);
+  });
+  g.stroke();
+}
+function render(d) {
+  $("fps").textContent = d.fps.toFixed(1);
+  $("persons").textContent = d.persons;
+  $("objs").textContent = d.detections.length;
+  $("usb").textContent = d.usb;
+  hist.push(d.fps); if (hist.length > 60) hist.shift(); spark();
+  const box = $("dets"); box.replaceChildren();
+  if (!d.detections.length) {
+    const e = document.createElement("div"); e.className = "empty";
+    e.textContent = "nothing in view"; box.appendChild(e); return;
+  }
+  for (const o of d.detections) {
+    const row = document.createElement("div");
+    row.className = "det" + (o.trusted ? "" : " untrusted");
+    const name = document.createElement("div"); name.className = "name";
+    name.textContent = o.label + "  " + Math.round(o.conf * 100) + "%";
+    const z = document.createElement("div"); z.className = "z" + (o.trusted ? "" : " bad");
+    z.textContent = o.trusted ? (o.z / 1000).toFixed(2) + " m" : "depth?";
+    const bar = document.createElement("div"); bar.className = "bar";
+    const fill = document.createElement("i"); fill.style.width = Math.round(o.conf * 100) + "%";
+    bar.appendChild(fill);
+    const xy = document.createElement("div"); xy.className = "xy";
+    xy.textContent = "X " + o.x + "  Y " + o.y + " mm";
+    row.append(name, z, bar, xy);
+    box.appendChild(row);
+  }
+}
+function connect() {
+  const ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
+  ws.onopen = () => { $("dot").classList.add("on"); $("conn").textContent = "live"; };
+  ws.onmessage = e => render(JSON.parse(e.data));
+  ws.onclose = () => {
+    $("dot").classList.remove("on"); $("conn").textContent = "reconnecting";
+    setTimeout(connect, 1500);
+  };
+}
+connect();
+</script>
+</body>
+</html>
