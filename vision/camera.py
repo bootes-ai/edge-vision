@@ -36,6 +36,7 @@ class SpatialCamera:
         self._q_det = None
         self._q_img = None
         self.labels = []
+        self.usb_speed = "?"
 
     def start(self):
         p = dai.Pipeline()
@@ -60,6 +61,7 @@ class SpatialCamera:
 
         p.start()
         self._pipeline = p
+        self.usb_speed = p.getDefaultDevice().getUsbSpeed().name
         log.info("pipeline started, USB speed: %s", p.getDefaultDevice().getUsbSpeed())
 
     def read(self):

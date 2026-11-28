@@ -31,3 +31,8 @@
 - Live MJPEG view with boxes, labels, confidence and distance, built on vision/camera.py.
 - Green box = confidence >= 0.6 and 0.4 m <= Z <= 3 m; orange "depth?" otherwise.
 - Person count and fps overlaid. No ghost boxes: a box exists only while the detector sees the object.
+
+### Dashboard v2 (scripts/dashboard_ws.py, scripts/static/index.html)
+- FastAPI: MJPEG video at /video, JSON stats over WebSocket at /ws.
+- Dark UI with fps sparkline, per-object confidence and distance, auto-reconnect.
+- USB link read from the camera instead of hardcoded.

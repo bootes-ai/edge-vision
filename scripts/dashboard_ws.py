@@ -16,7 +16,7 @@ def camera_loop():
     cam = SpatialCamera()
     cam.start()
     with lock:
-        state["stats"]["usb"] = "SuperSpeed"
+        state["stats"]["usb"] = cam.usb_speed
     t_last, n = time.time(), 0
     try:
         while cam.running() and not stop.is_set():
