@@ -27,7 +27,7 @@ def camera_loop():
             for d in r.detections:
                 if d.confidence < 0.5:
                     continue
-                trusted = d.confidence >= 0.6 and 400 <= d.z_mm <= 3000
+                trusted = d.confidence >= 0.6 and 400 <= d.z_mm <= 4000
                 persons += d.label == "person"
                 x1, y1, x2, y2 = d.box
                 col = (0, 255, 0) if trusted else (0, 165, 255)

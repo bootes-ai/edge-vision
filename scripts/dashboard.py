@@ -53,7 +53,7 @@ try:
                 continue
             persons += d.label == "person"
             x1, y1, x2, y2 = d.box
-            trusted = d.confidence >= 0.6 and 400 <= d.z_mm <= 3000
+            trusted = d.confidence >= 0.6 and 400 <= d.z_mm <= 4000
             col = (0, 255, 0) if trusted else (0, 165, 255)
             ztxt = f"{d.z_mm/1000:.2f}m" if trusted else "depth?"
             cv2.rectangle(img, (x1, y1), (x2, y2), col, 2)

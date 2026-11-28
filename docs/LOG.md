@@ -36,3 +36,8 @@
 - FastAPI: MJPEG video at /video, JSON stats over WebSocket at /ws.
 - Dark UI with fps sparkline, per-object confidence and distance, auto-reconnect.
 - USB link read from the camera instead of hardcoded.
+
+### Depth range check
+- Tape measure vs camera Z checked at about 0.5, 1.5 and 4 m; error at 4 m was similar to the near range.
+- Trusted range raised from 3 m to 4 m (confidence >= 0.6 and 0.4 m <= Z <= 4 m).
+- Beyond 4 m not verified. Depth steps grow with distance, so absolute error is larger at range.
